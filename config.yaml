@@ -1,0 +1,61 @@
+# Polymarket Trader Tracker Configuration
+
+# List of trader wallets to track
+traders:
+  - wallet: "0xd22fe754ca07773654455b56b4b7cbb236191cdd"
+    name: "degennn101"
+  - wallet: "0x1979ae6b7e6534de9c4539d0c205e582ca637c9d"
+    name: "wallet_1979"
+
+# Market filtering (auto-discover ALL crypto markets)
+markets:
+  tags: ["Crypto"]  # Changed: removed "Bitcoin" to get ALL crypto markets
+  # Optional: specify token IDs directly
+  include_token_ids: []
+
+# Polling intervals (seconds)
+polling:
+  trades: 60        # Polymarket Data API trades/activity
+  orderbook: 30     # CLOB order book snapshots
+  btc_prices: 5     # BTC price REST fallback (WebSocket is real-time)
+  external_events: 300  # GDELT news and FRED data
+  market_metadata: 3600  # Market discovery refresh
+
+# Feature flags for optional data sources
+features:
+  enable_gdelt: false
+  enable_fred: false
+  fred_series:
+    - "CPIAUCSL"    # CPI
+    - "FEDFUNDS"    # Federal Funds Rate
+
+# Database configuration
+database:
+  url: "sqlite:///tracker.db"
+  echo: false  # Set true for SQL query logging
+
+# Web dashboard settings
+web:
+  host: "127.0.0.1"
+  port: 5000
+  debug: false
+  auto_reload: true
+
+# Logging
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  file: "tracker.log"
+  max_bytes: 10485760  # 10MB
+  backup_count: 5
+
+# BTC price source priority
+btc_price_sources:
+  primary: "coinbase"  # Changed: More reliable for general crypto
+  fallback: "coinbase"
+
+# WebSocket settings
+websocket:
+  reconnect_delay: 5  # seconds
+  max_reconnect_attempts: 10
+  ping_interval: 30
+  ping_timeout: 10

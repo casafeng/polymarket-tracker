@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Polymarket Tracker{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>System Status</h2>
+    <p class="auto-refresh">Auto-refreshes every 30 seconds</p>
+    <table>
+        <tr>
+            <th>Component</th>
+            <th>Status</th>
+            <th>Last Update</th>
+        </tr>
+        <tr>
+            <td>Database</td>
+            <td>
+                <span class="status-indicator status-active"></span>
+                <span class="badge badge-success">{{ status.database }}</span>
+            </td>
+            <td>-</td>
+        </tr>
+        {% if status.ingesters.trades %}
+        <tr>
+            <td>Trade Ingestion</td>
+            <td>
+                <span class="status-indicator {% if status.ingesters.trades.status == 'active' %}status-active{% else %}status-stale{% endif %}"></span>
+                <span class="badge {% if status.ingesters.trades.status == 'active' %}badge-success{% else %}badge-warning{% endif %}">
+                    {{ status.ingesters.trades.status }}
+                </span>
+            </td>
+            <td>{{ status.ingesters.trades.last_update }}</td>
+        </tr>
+        {% endif %}
+        {% if status.ingesters.btc_prices %}
+        <tr>
+            <td>BTC Prices</td>
+            <td>
+                <span class="status-indicator {% if status.ingesters.btc_prices.status == 'active' %}status-active{% else %}status-stale{% endif %}"></span>
+                <span class="badge {% if status.ingesters.btc_prices.status == 'active' %}badge-success{% else %}badge-warning{% endif %}">
+                    {{ status.ingesters.btc_prices.status }}
+                </span>
+            </td>
+            <td>{{ status.ingesters.btc_prices.last_update }} | ${{ "%.2f"|format(status.ingesters.btc_prices.price) }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+            <td>Active Markets</td>
+            <td>
+                <span class="badge badge-info">{{ status.markets.active_count }} markets</span>
+            </td>
+            <td>-</td>
+        </tr>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Tracked Traders</h2>
+    <table>
+        <tr>
+            <th>Wallet</th>
+            <th>Name</th>
+            <th>Total Trades</th>
+            <th>Last Seen</th>
+            <th>Actions</th>
+        </tr>
+        {% for trader in traders %}
+        <tr>
+            <td><code>{{ trader.wallet[:16] }}...</code></td>
+            <td>{{ trader.display_name }}</td>
+            <td>{{ trader.trade_count }}</td>
+            <td>{{ trader.last_seen if trader.last_seen else 'Never' }}</td>
+            <td>
+                <a href="/trader/{{ trader.wallet }}" class="btn btn-primary">View Details</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Auto-refresh status every 30 seconds
+    setInterval(function() {
+        fetch('/api/status')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Status updated:', data);
+                // Optionally update the page without full reload
+                // For simplicity, we'll just log it
+            })
+            .catch(error => console.error('Error fetching status:', error));
+    }, 30000);
+</script>
+{% endblock %}

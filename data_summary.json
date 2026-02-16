@@ -1,0 +1,26 @@
+{
+  "dataset_name": "degennn101_polymarket_trades",
+  "trader_wallet": "0xd22fe754ca07773654455b56b4b7cbb236191cdd",
+  "collection_period": {
+    "start": "2026-02-13 14:08:07",
+    "end": "2026-02-13 15:17:43",
+    "duration_minutes": 69
+  },
+  "statistics": {
+    "total_trades": 8346,
+    "total_markets": 314,
+    "total_price_points": 53328,
+    "trades_by_asset": {
+      "BTC": 6551,
+      "ETH": 1095,
+      "SOL": 408,
+      "XRP": 292
+    },
+    "prices_by_asset": {
+      "BTC": 40047,
+      "ETH": 8737,
+      "SOL": 2009,
+      "XRP": 2535
+    }
+  }
+}

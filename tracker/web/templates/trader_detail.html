@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Trader {{ trader.display_name }} - Polymarket Tracker{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Trader Profile</h2>
+    <table>
+        <tr>
+            <th>Wallet</th>
+            <td><code>{{ trader.wallet }}</code></td>
+        </tr>
+        <tr>
+            <th>Display Name</th>
+            <td>{{ trader.display_name }}</td>
+        </tr>
+        <tr>
+            <th>Last Seen</th>
+            <td>{{ trader.last_seen.isoformat() if trader.last_seen else 'Never' }}</td>
+        </tr>
+        <tr>
+            <th>Total Trades</th>
+            <td>{{ trades|length }}</td>
+        </tr>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Strategy Analysis</h2>
+
+    {% if has_report and strategy and strategy.classification %}
+    <table>
+        <tr>
+            <th>Detected Strategy</th>
+            <td>
+                <span class="badge badge-info">{{ strategy.classification.strategy }}</span>
+            </td>
+        </tr>
+        <tr>
+            <th>Confidence</th>
+            <td>{{ "%.2f"|format(strategy.classification.confidence * 100) }}%</td>
+        </tr>
+        <tr>
+            <th>Trades Analyzed</th>
+            <td>{{ strategy.classification.total_trades_analyzed }}</td>
+        </tr>
+        <tr>
+            <th>Explanation</th>
+            <td>{{ strategy.classification.explanation }}</td>
+        </tr>
+    </table>
+
+    {% if strategy.classification.metrics %}
+    <h3>Performance Metrics</h3>
+    <table>
+        <tr>
+            <th>Forward Correlation (1m)</th>
+            <td>{{ "%.4f"|format(strategy.classification.metrics.forward_correlation_1m) }}</td>
+        </tr>
+        <tr>
+            <th>Forward Correlation (5m)</th>
+            <td>{{ "%.4f"|format(strategy.classification.metrics.forward_correlation_5m) }}</td>
+        </tr>
+        <tr>
+            <th>Forward Correlation (15m)</th>
+            <td>{{ "%.4f"|format(strategy.classification.metrics.forward_correlation_15m) }}</td>
+        </tr>
+    </table>
+    {% endif %}
+
+    <br>
+    <button class="btn btn-primary" onclick="generateReport()">Regenerate Report</button>
+    {% else %}
+    <p>No strategy analysis available yet. Click below to generate insights on {{ trades|length }} trades.</p>
+    <button class="btn btn-primary" onclick="generateReport()">Generate Report</button>
+    {% endif %}
+
+    <p id="report-status" style="margin-top: 10px; color: #667eea; font-weight: 600;"></p>
+</div>
+
+<div class="card">
+    <h2>Recent Trades (Last 100)</h2>
+    <p class="auto-refresh">Auto-refreshes every 60 seconds</p>
+    <table id="trades-table">
+        <tr>
+            <th>Timestamp</th>
+            <th>Asset</th>
+            <th>Market ID</th>
+            <th>Side</th>
+            <th>Size</th>
+            <th>Price</th>
+        </tr>
+        {% for trade in trades %}
+        <tr>
+            <td>{{ trade.timestamp }}</td>
+            <td><span class="badge badge-info">{{ trade.crypto_asset }}</span></td>
+            <td><code>{{ (trade.market_id or 'unknown')[:20] }}...</code></td>
+            <td>
+                <span class="badge {% if trade.side == 'BUY' %}badge-success{% else %}badge-danger{% endif %}">
+                    {{ trade.side }}
+                </span>
+            </td>
+            <td>{{ "%.4f"|format(trade.size) }}</td>
+            <td>{{ "%.4f"|format(trade.price) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const wallet = "{{ trader.wallet }}";
+    
+    // Auto-refresh trades every 60 seconds
+    setInterval(function() {
+        fetch(`/api/trader/${wallet}/trades?limit=100`)
+            .then(response => response.json())
+            .then(data => {
+                console.log('Trades updated:', data.trades.length);
+                // Could update table here without full reload
+            })
+            .catch(error => console.error('Error fetching trades:', error));
+    }, 60000);
+    
+    function generateReport() {
+        document.getElementById('report-status').textContent = 'Generating report...';
+        
+        fetch(`/api/generate_report/${wallet}`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('report-status').textContent = data.message + ' - Reloading...';
+                setTimeout(() => location.reload(), 2000);
+            } else {
+                document.getElementById('report-status').textContent = 'Error: ' + data.error;
+            }
+        })
+        .catch(error => {
+            document.getElementById('report-status').textContent = 'Error: ' + error.message;
+        });
+    }
+</script>
+{% endblock %}

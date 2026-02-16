@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Diagnostics - Polymarket Tracker{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>System Health</h2>
+    <p class="auto-refresh">Auto-refreshes every 30 seconds</p>
+    
+    <h3>Ingestion Status</h3>
+    <table>
+        <tr>
+            <th>Component</th>
+            <th>Status</th>
+            <th>Last Update</th>
+            <th>Details</th>
+        </tr>
+        {% if status.ingesters.trades %}
+        <tr>
+            <td>Trades</td>
+            <td>
+                <span class="status-indicator {% if status.ingesters.trades.status == 'active' %}status-active{% else %}status-stale{% endif %}"></span>
+                <span class="badge {% if status.ingesters.trades.status == 'active' %}badge-success{% else %}badge-warning{% endif %}">
+                    {{ status.ingesters.trades.status }}
+                </span>
+            </td>
+            <td>{{ status.ingesters.trades.last_update }}</td>
+            <td>Total: {{ stats.total_trades }}</td>
+        </tr>
+        {% endif %}
+        
+        {% if status.ingesters.btc_prices %}
+        <tr>
+            <td>BTC Prices</td>
+            <td>
+                <span class="status-indicator {% if status.ingesters.btc_prices.status == 'active' %}status-active{% else %}status-stale{% endif %}"></span>
+                <span class="badge {% if status.ingesters.btc_prices.status == 'active' %}badge-success{% else %}badge-warning{% endif %}">
+                    {{ status.ingesters.btc_prices.status }}
+                </span>
+            </td>
+            <td>{{ status.ingesters.btc_prices.last_update }}</td>
+            <td>Current: ${{ "%.2f"|format(status.ingesters.btc_prices.price) }} | Total: {{ stats.total_btc_prices }}</td>
+        </tr>
+        {% endif %}
+        
+        <tr>
+            <td>Markets</td>
+            <td>
+                <span class="badge badge-info">{{ status.markets.active_count }} active</span>
+            </td>
+            <td>-</td>
+            <td>Total: {{ stats.total_markets }}</td>
+        </tr>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Database Statistics</h2>
+    <table>
+        <tr>
+            <th>Table</th>
+            <th>Record Count</th>
+        </tr>
+        <tr>
+            <td>Traders</td>
+            <td>{{ stats.total_traders }}</td>
+        </tr>
+        <tr>
+            <td>Trades</td>
+            <td>{{ stats.total_trades }}</td>
+        </tr>
+        <tr>
+            <td>Markets</td>
+            <td>{{ stats.total_markets }}</td>
+        </tr>
+        <tr>
+            <td>BTC Prices</td>
+            <td>{{ stats.total_btc_prices }}</td>
+        </tr>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Trades By Asset</h2>
+    <table>
+        <tr>
+            <th>Asset</th>
+            <th>Trade Count</th>
+        </tr>
+        <tr>
+            <td>BTC</td>
+            <td>{{ trades_by_asset.BTC }}</td>
+        </tr>
+        <tr>
+            <td>ETH</td>
+            <td>{{ trades_by_asset.ETH }}</td>
+        </tr>
+        <tr>
+            <td>SOL</td>
+            <td>{{ trades_by_asset.SOL }}</td>
+        </tr>
+        <tr>
+            <td>XRP</td>
+            <td>{{ trades_by_asset.XRP }}</td>
+        </tr>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Recent Activity (Last 10 Trades)</h2>
+    <table>
+        <tr>
+            <th>Wallet</th>
+            <th>Timestamp</th>
+            <th>Side</th>
+            <th>Price</th>
+        </tr>
+        {% for trade in recent_trades %}
+        <tr>
+            <td><code>{{ trade.wallet }}...</code></td>
+            <td>{{ trade.timestamp }}</td>
+            <td>
+                <span class="badge {% if trade.side == 'BUY' %}badge-success{% else %}badge-danger{% endif %}">
+                    {{ trade.side }}
+                </span>
+            </td>
+            <td>{{ "%.4f"|format(trade.price) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Auto-refresh diagnostics every 30 seconds
+    setInterval(function() {
+        fetch('/api/status')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Diagnostics updated:', data);
+                // Could update the page here
+            })
+            .catch(error => console.error('Error:', error));
+    }, 30000);
+</script>
+{% endblock %}
